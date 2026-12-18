@@ -1,0 +1,28 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const rateLimit = require('express-rate-limit');
+const morgan = require('morgan');
+const { env } = require('../config/env');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: env.CLIENT_URL }));
+app.use(rateLimit({
+  windowMs: env.RATE_LIMIT_WINDOW_MS,
+  max: env.RATE_LIMIT_MAX,
+}));
+app.use(morgan('dev'));
+app.use(express.json());
+
+app.get('/health', (req, res) => {
+  res.json({ success: true, data: { status: 'ok' } });
+});
+
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;
