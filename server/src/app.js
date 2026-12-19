@@ -9,7 +9,7 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
 const eventRoutes = require('./routes/event.routes');
 const registrationRoutes = require('./routes/registration.routes');
-const teamRoutes = require('./routes/team.routes');
+const checkinRoutes = require('./routes/checkin.routes');
 
 const app = express();
 
@@ -33,6 +33,8 @@ app.use('/api/events', eventRoutes);
 app.use('/api/events', registrationRoutes);
 app.use('/api/registrations', registrationRoutes);
 app.use('/api', teamRoutes);
+
+app.use('/api/checkin', checkinRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
