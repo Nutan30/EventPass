@@ -8,6 +8,7 @@ const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
 const eventRoutes = require('./routes/event.routes');
+const registrationRoutes = require('./routes/registration.routes');
 
 const app = express();
 
@@ -27,6 +28,8 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 
 app.use('/api/events', eventRoutes);
+
+app.use('/api/events', registrationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

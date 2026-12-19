@@ -1,0 +1,97 @@
+const Registration = require('../models/Registration');
+const Event = require('../models/Event');
+const User = require('../models/User');
+const generateTicketCode = require('../utils/generateTicketCode');
+const ApiError = require('../utils/ApiError');
+
+const registerIndividual = async (userId, eventId) => {
+  // 1. Validate user, event, and deadline
+  const [user, event] = await Promise.all([
+    User.findById(userId),
+    Event.findById(eventId),
+  ]);
+
+  if (!user) {
+    throw new ApiError(404, 'User not found', 'USER_NOT_FOUND');
+  }
+  if (!event) {
+    throw new ApiError(404, 'Event not found', 'EVENT_NOT_FOUND');
+  }
+
+  const now = new Date();
+  if (new Date(event.registrationDeadline) <= now) {
+    throw new ApiError(409, 'Registration deadline has passed', 'REGISTRATION_CLOSED');
+  }
+
+  // 2. Insert Registration first — partial unique index blocks duplicates
+  //    without touching seatsTaken
+  const ticketCode = generateTicketCode();
+  const registration = await Registration.create({
+    event: eventId,
+    user: userId,
+    ticketCode,
+    status: 'registered',
+  });
+
+  // 3. Conditional atomic seat claim (deadline + capacity in one predicate)
+  let updatedEvent;
+  try {
+    updatedEvent = await Event.findOneAndUpdate(
+      {
+        _id: eventId,
+        registrationDeadline: { $gt: now },
+        $expr: { $lt: ['$seatsTaken', '$capacity'] },
+      },
+      { $inc: { seatsTaken: 1 } },
+      { new: true }
+    );
+  } catch (err) {
+    // DB error — clean up the just-created registration before rethrowing
+    await Registration.deleteOne({ _id: registration._id });
+    throw err;
+  }
+
+  // 4. Compensating delete if no seat available (or deadline passed)
+  if (!updatedEvent) {
+    await Registration.deleteOne({ _id: registration._id });
+    throw new ApiError(409, 'Event is full', 'EVENT_FULL');
+  }
+
+  return { registration, event: updatedEvent };
+};
+
+const cancelRegistration = async (userId, eventId) => {
+  const now = new Date();
+
+  // Enforce deadline before attempting cancellation
+  const event = await Event.findById(eventId);
+  if (event && new Date(event.registrationDeadline) <= now) {
+    throw new ApiError(409, 'Cancellation deadline has passed', 'CANCELLATION_CLOSED');
+  }
+
+  // Atomic transition registered -> cancelled
+  const registration = await Registration.findOneAndUpdate(
+    { event: eventId, user: userId, status: 'registered' },
+    { $set: { status: 'cancelled', cancelledAt: new Date() } },
+    { new: true }
+  );
+
+  if (!registration) {
+    // Determine why: no record, or already cancelled/checked_in/expired
+    const existing = await Registration.findOne({ event: eventId, user: userId });
+    if (!existing) {
+      throw new ApiError(404, 'Registration not found', 'REGISTRATION_NOT_FOUND');
+    }
+    throw new ApiError(409, `Cannot cancel a ${existing.status} registration`, 'CANNOT_CANCEL');
+  }
+
+  // Decrement seatsTaken only if we actually cancelled a registration
+  await Event.findOneAndUpdate(
+    { _id: eventId, seatsTaken: { $gt: 0 } },
+    { $inc: { seatsTaken: -1 } }
+  );
+
+  return { registration };
+};
+
+module.exports = { registerIndividual, cancelRegistration };
