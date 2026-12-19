@@ -8,6 +8,7 @@ import NotFound from './pages/NotFound';
 import Events from './pages/Events';
 import EventDetail from './pages/EventDetail';
 import MyTickets from './pages/MyTickets';
+import TeamPage from './pages/TeamPage';
 import CreateEvent from './pages/organizer/CreateEvent';
 import EditEvent from './pages/organizer/EditEvent';
 
@@ -21,6 +22,7 @@ function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/" element={<ProtectedRoute><Events /></ProtectedRoute>} />
           <Route path="/events/:id" element={<ProtectedRoute><EventDetail /></ProtectedRoute>} />
+<Route path="/events/:id/teams" element={<ProtectedRoute><TeamPage /></ProtectedRoute>} />
           <Route path="/my-tickets" element={<ProtectedRoute><MyTickets /></ProtectedRoute>} />
           <Route path="/organizer/dashboard" element={<ProtectedRoute role="organizer"><div className="pt-16 p-4">Organizer Dashboard</div></ProtectedRoute>} />
           <Route path="/organizer/events/new" element={<ProtectedRoute role="organizer"><CreateEvent /></ProtectedRoute>} />
