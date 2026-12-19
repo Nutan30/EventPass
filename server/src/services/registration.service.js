@@ -33,7 +33,7 @@ const registerIndividual = async (userId, eventId) => {
     status: 'registered',
   });
 
-  // 3. Conditional atomic seat claim (deadline + capacity in one predicate)
+  // 3. Conditional atomic seat claim
   let updatedEvent;
   try {
     updatedEvent = await Event.findOneAndUpdate(
@@ -51,13 +51,25 @@ const registerIndividual = async (userId, eventId) => {
     throw err;
   }
 
-  // 4. Compensating delete if no seat available (or deadline passed)
+  // 4. Compensating delete if no seat claimed — distinguish deadline vs full
   if (!updatedEvent) {
+    const freshEvent = await Event.findById(eventId);
+    if (freshEvent && new Date(freshEvent.registrationDeadline) <= now) {
+      await Registration.deleteOne({ _id: registration._id });
+      throw new ApiError(409, 'Registration deadline has passed', 'REGISTRATION_CLOSED');
+    }
     await Registration.deleteOne({ _id: registration._id });
     throw new ApiError(409, 'Event is full', 'EVENT_FULL');
   }
 
   return { registration, event: updatedEvent };
+};
+
+const getMyRegistrations = async (userId) => {
+  const registrations = await Registration.find({ user: userId })
+    .populate('event', 'title venue startsAt registrationDeadline participationType fee')
+    .sort({ createdAt: -1 });
+  return registrations;
 };
 
 const cancelRegistration = async (userId, eventId) => {
@@ -69,7 +81,7 @@ const cancelRegistration = async (userId, eventId) => {
     throw new ApiError(409, 'Cancellation deadline has passed', 'CANCELLATION_CLOSED');
   }
 
-  // Atomic transition registered -> cancelled
+  // Atomically transition registered -> cancelled first
   const registration = await Registration.findOneAndUpdate(
     { event: eventId, user: userId, status: 'registered' },
     { $set: { status: 'cancelled', cancelledAt: new Date() } },
@@ -77,15 +89,24 @@ const cancelRegistration = async (userId, eventId) => {
   );
 
   if (!registration) {
-    // Determine why: no record, or already cancelled/checked_in/expired
-    const existing = await Registration.findOne({ event: eventId, user: userId });
-    if (!existing) {
+    // Determine why cancellation failed — use partial index where possible
+    const existing = await Registration.findOne({
+      event: eventId,
+      user: userId,
+      status: { $in: ['pending_payment', 'checked_in'] },
+    });
+    if (existing) {
+      throw new ApiError(409, `Cannot cancel a ${existing.status} registration`, 'CANNOT_CANCEL');
+    }
+    // Fallback for cancelled/expired (not covered by partial index) — rare edge case
+    const anyExisting = await Registration.findOne({ event: eventId, user: userId });
+    if (!anyExisting) {
       throw new ApiError(404, 'Registration not found', 'REGISTRATION_NOT_FOUND');
     }
-    throw new ApiError(409, `Cannot cancel a ${existing.status} registration`, 'CANNOT_CANCEL');
+    throw new ApiError(409, `Cannot cancel a ${anyExisting.status} registration`, 'CANNOT_CANCEL');
   }
 
-  // Decrement seatsTaken only if we actually cancelled a registration
+  // Only decrement seatsTaken if cancellation succeeded
   await Event.findOneAndUpdate(
     { _id: eventId, seatsTaken: { $gt: 0 } },
     { $inc: { seatsTaken: -1 } }
@@ -94,4 +115,4 @@ const cancelRegistration = async (userId, eventId) => {
   return { registration };
 };
 
-module.exports = { registerIndividual, cancelRegistration };
+module.exports = { registerIndividual, cancelRegistration, getMyRegistrations };

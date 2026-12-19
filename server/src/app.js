@@ -30,6 +30,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
 
 app.use('/api/events', registrationRoutes);
+app.use('/api/registrations', registrationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

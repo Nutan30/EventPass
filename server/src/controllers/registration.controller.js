@@ -36,4 +36,9 @@ const cancel = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { register, cancel };
+const me = asyncHandler(async (req, res) => {
+  const registrations = await registrationService.getMyRegistrations(req.user.id);
+  res.json({ success: true, data: { registrations } });
+});
+
+module.exports = { register, cancel, me };
