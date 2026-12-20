@@ -3,11 +3,11 @@ import { formatDateTime } from '../utils/formatDate';
 import { formatMoney } from '../utils/formatMoney';
 
 const STATUS_CONFIG = {
-  registered: { label: 'Active', color: 'bg-green-100 text-green-700 border-green-200' },
-  checked_in: { label: 'Checked In', color: 'bg-blue-100 text-blue-700 border-blue-200' },
+  registered: { label: 'Active', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+  checked_in: { label: 'Checked In', color: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
   cancelled: { label: 'Cancelled', color: 'bg-red-100 text-red-700 border-red-200' },
-  pending_payment: { label: 'Pending Payment', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
   expired: { label: 'Expired', color: 'bg-gray-100 text-gray-700 border-gray-200' },
+  pending_payment: { label: 'Pending Payment', color: 'bg-amber-100 text-amber-700 border-amber-200' },
 };
 
 const TicketCard = ({ ticket, onCancel }) => {

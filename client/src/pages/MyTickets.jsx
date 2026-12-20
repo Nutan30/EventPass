@@ -1,22 +1,21 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../hooks/useAuth';
 import { registrationsApi } from '../api/registrations.api';
 import TicketCard from '../components/TicketCard';
 import Loader from '../components/Loader';
 import ErrorMessage from '../components/ErrorMessage';
 
 const MyTickets = () => {
-  const { user } = useAuth();
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [actionError, setActionError] = useState(null);
 
   useEffect(() => {
     const load = async () => {
       setLoading(true);
       try {
         const { data } = await registrationsApi.getMyRegistrations();
-        setTickets(data.registrations || []);
+        setTickets(data.data.registrations || []);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load tickets');
       } finally {
@@ -27,6 +26,7 @@ const MyTickets = () => {
   }, []);
 
   const handleCancel = async (ticketId) => {
+    setActionError(null);
     try {
       await registrationsApi.cancelRegistration(
         tickets.find((ticket) => ticket._id === ticketId)?.event?._id
@@ -39,7 +39,7 @@ const MyTickets = () => {
         )
       );
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to cancel registration');
+      setActionError(err.response?.data?.message || 'Failed to cancel registration');
     }
   };
 
@@ -53,6 +53,12 @@ const MyTickets = () => {
         <p className="text-gray-600 mb-8">
           All your event registrations. Show the QR code at check-in.
         </p>
+
+        {actionError && (
+          <div className="mb-4">
+            <ErrorMessage message={actionError} />
+          </div>
+        )}
 
         {tickets.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-xl border shadow-sm p-8">

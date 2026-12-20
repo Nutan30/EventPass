@@ -16,6 +16,7 @@ let server;
 let organizerToken;
 let leaderToken;
 let memberToken;
+let leaveMemberToken;
 let eventId;
 let teamId;
 
@@ -48,9 +49,32 @@ beforeAll(async () => {
     .send({ email: 'member@test.com', password: 'pass123' });
   memberToken = memberLogin.body.data.token;
 
+  await request(server)
+    .post('/api/auth/register')
+    .send({ name: 'Leave Member', email: 'leave-member@test.com', password: 'pass123' });
+  const leaveMemberLogin = await request(server)
+    .post('/api/auth/login')
+    .send({ email: 'leave-member@test.com', password: 'pass123' });
+  leaveMemberToken = leaveMemberLogin.body.data.token;
+
   const res = await request(server)
     .post('/api/events')
     .set('Authorization', `Bearer ${organizerToken}`)
+    .send({
+      title: 'Team Event',
+      description: 'Team registration test',
+      venue: 'Test Hall',
+      startsAt: new Date(Date.now() + 86400000).toISOString(),
+      registrationDeadline: new Date(Date.now() + 43200000).toISOString(),
+      capacity: 5,
+      participationType: 'team',
+      minTeamSize: 2,
+      maxTeamSize: 4,
+      fee: 0,
+    });
+  eventId = res.body.data.event._id;
+});
+
 beforeEach(async () => {
   await syncIndexes();
 });
@@ -136,29 +160,15 @@ describe('Team API', () => {
 
     await request(server)
       .post('/api/teams/join')
-      .set('Authorization', `Bearer ${memberToken}`)
+      .set('Authorization', `Bearer ${leaveMemberToken}`)
       .send({ inviteCode });
 
     const res = await request(server)
       .delete(`/api/teams/${leaveTeamId}/members/me`)
-      .set('Authorization', `Bearer ${memberToken}`);
+      .set('Authorization', `Bearer ${leaveMemberToken}`);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
   });
-});
-    .send({
-      title: 'Team Event',
-      description: 'Team registration test',
-      venue: 'Test Hall',
-      startsAt: new Date(Date.now() + 86400000).toISOString(),
-      registrationDeadline: new Date(Date.now() + 172800000).toISOString(),
-      capacity: 5,
-      participationType: 'team',
-      minTeamSize: 2,
-      maxTeamSize: 4,
-      fee: 0,
-    });
-  eventId = res.body.data.event._id;
 });
 
 afterAll(async () => {

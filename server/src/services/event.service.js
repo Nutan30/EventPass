@@ -1,7 +1,20 @@
 const Event = require('../models/Event');
 const Registration = require('../models/Registration');
 const ApiError = require('../utils/ApiError');
-const asyncHandler = require('../utils/asyncHandler');
+
+const EVENT_UPDATE_ALLOWLIST = [
+  'title',
+  'description',
+  'venue',
+  'startsAt',
+  'registrationDeadline',
+  'capacity',
+  'participationType',
+  'minTeamSize',
+  'maxTeamSize',
+  'fee',
+  'feeType',
+];
 
 const createEvent = async (eventData, organizerId) => {
   const event = await Event.create({ ...eventData, createdBy: organizerId });
@@ -42,7 +55,11 @@ const updateEvent = async (eventId, updateData, userId) => {
   if (event.createdBy.toString() !== userId) {
     throw new ApiError(403, 'Not the event owner', 'NOT_OWNER');
   }
-  Object.assign(event, updateData);
+  for (const field of EVENT_UPDATE_ALLOWLIST) {
+    if (Object.prototype.hasOwnProperty.call(updateData, field)) {
+      event[field] = updateData[field];
+    }
+  }
   await event.save();
   return event;
 };

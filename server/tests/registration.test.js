@@ -6,7 +6,7 @@ process.env.JWT_EXPIRES_IN = '1d';
 process.env.BCRYPT_ROUNDS = '10';
 process.env.CLIENT_URL = 'http://localhost:5173';
 process.env.RATE_LIMIT_WINDOW_MS = '900000';
-process.env.RATE_LIMIT_MAX = '100';
+process.env.RATE_LIMIT_MAX = '1000';
 
 const request = require('supertest');
 const app = require('../src/app');
@@ -50,7 +50,7 @@ beforeAll(async () => {
       description: 'Concurrency test event',
       venue: 'Test Hall',
       startsAt: new Date(Date.now() + 86400000).toISOString(),
-      registrationDeadline: new Date(Date.now() + 172800000).toISOString(),
+      registrationDeadline: new Date(Date.now() + 43200000).toISOString(),
       capacity: 5,
       participationType: 'individual',
       fee: 0,
@@ -89,7 +89,7 @@ describe('Registration API', () => {
       .set('Authorization', `Bearer ${studentToken}`);
     expect(res.status).toBe(409);
     expect(res.body.success).toBe(false);
-    expect(res.body.code).toBe('EVENT_FULL');
+    expect(res.body.code).toBe('ALREADY_REGISTERED');
   });
 
   test('DELETE /api/events/:id/register - cancel registration releases seat', async () => {

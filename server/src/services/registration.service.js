@@ -26,12 +26,20 @@ const registerIndividual = async (userId, eventId) => {
   // 2. Insert Registration first — partial unique index blocks duplicates
   //    without touching seatsTaken
   const ticketCode = generateTicketCode();
-  const registration = await Registration.create({
-    event: eventId,
-    user: userId,
-    ticketCode,
-    status: 'registered',
-  });
+  let registration;
+  try {
+    registration = await Registration.create({
+      event: eventId,
+      user: userId,
+      ticketCode,
+      status: 'registered',
+    });
+  } catch (err) {
+    if (err.code === 11000 && err.keyPattern?.event && err.keyPattern?.user) {
+      throw new ApiError(409, 'You are already registered for this event', 'ALREADY_REGISTERED');
+    }
+    throw err;
+  }
 
   // 3. Conditional atomic seat claim
   let updatedEvent;
@@ -106,11 +114,31 @@ const cancelRegistration = async (userId, eventId) => {
     throw new ApiError(409, `Cannot cancel a ${anyExisting.status} registration`, 'CANNOT_CANCEL');
   }
 
-  // Only decrement seatsTaken if cancellation succeeded
-  await Event.findOneAndUpdate(
-    { _id: eventId, seatsTaken: { $gt: 0 } },
-    { $inc: { seatsTaken: -1 } }
-  );
+  try {
+    const updatedEvent = await Event.findOneAndUpdate(
+      { _id: eventId, seatsTaken: { $gt: 0 } },
+      { $inc: { seatsTaken: -1 } }
+    );
+    if (!updatedEvent) {
+      throw new Error('Could not release the reserved event seat');
+    }
+  } catch (decrementError) {
+    try {
+      const restoredRegistration = await Registration.findOneAndUpdate(
+        { _id: registration._id, status: 'cancelled' },
+        { $set: { status: 'registered', cancelledAt: null } },
+        { new: true }
+      );
+      if (!restoredRegistration) {
+        throw new Error('Could not restore the registration after seat release failed');
+      }
+    } catch (rollbackError) {
+      console.error('[CRITICAL] Failed to restore registration after seat decrement failure', rollbackError);
+      rollbackError.cause = decrementError;
+      throw rollbackError;
+    }
+    throw decrementError;
+  }
 
   return { registration };
 };

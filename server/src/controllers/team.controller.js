@@ -21,4 +21,9 @@ const submitTeam = asyncHandler(async (req, res) => {
   res.json({ success: true, data: result });
 });
 
-module.exports = { createTeam, joinTeam, leaveTeam, submitTeam };
+const getMyTeam = asyncHandler(async (req, res) => {
+  const team = await teamService.getMyTeam(req.user.id, req.params.id);
+  res.json({ success: true, data: { team } });
+});
+
+module.exports = { createTeam, joinTeam, leaveTeam, submitTeam, getMyTeam };

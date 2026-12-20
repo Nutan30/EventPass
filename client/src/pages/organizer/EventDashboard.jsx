@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { eventsApi } from '../../api/events.api';
 import Loader from '../../components/Loader';
@@ -6,6 +7,7 @@ import ErrorMessage from '../../components/ErrorMessage';
 
 const EventDashboard = () => {
   const { user } = useAuth();
+  const [events, setEvents] = useState([]);
   const [eventId, setEventId] = useState(null);
   const [stats, setStats] = useState(null);
   const [participants, setParticipants] = useState([]);
@@ -15,7 +17,7 @@ const EventDashboard = () => {
   const loadStats = async (id) => {
     try {
       const { data } = await eventsApi.getStats(id);
-      setStats(data.stats);
+      setStats(data.data.stats);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load stats');
     }
@@ -24,7 +26,7 @@ const EventDashboard = () => {
   const loadParticipants = async (id) => {
     try {
       const { data } = await eventsApi.getParticipants(id);
-      setParticipants(data.participants);
+      setParticipants(data.data.participants);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to load participants');
     }
@@ -37,13 +39,22 @@ const EventDashboard = () => {
       try {
         if (!user || user.role !== 'organizer') return;
         const { data } = await eventsApi.getAll();
-        if (data.events && data.events.length > 0) {
-          const id = data.events[0]._id;
+        const userId = user._id || user.id;
+        const ownedEvents = data.data.events.filter((event) => {
+          const createdBy = event.createdBy?._id || event.createdBy;
+          return String(createdBy) === String(userId);
+        });
+        if (ownedEvents.length > 0) {
+          setEvents(ownedEvents);
+          const id = ownedEvents[0]._id;
           setEventId(id);
           await loadStats(id);
           await loadParticipants(id);
         } else {
+          setEvents([]);
           setEventId(null);
+          setStats(null);
+          setParticipants([]);
         }
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load events');
@@ -63,8 +74,14 @@ const EventDashboard = () => {
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="text-2xl font-bold text-gray-900 mb-6">Organizer Dashboard</h1>
           <p className="text-gray-600 mb-6">
-            No events found. Create or organize an event to get started.
+            You haven't created any events yet.
           </p>
+          <Link
+            to="/organizer/events/new"
+            className="inline-block px-4 py-2 bg-primary text-white rounded-md font-medium"
+          >
+            Create your first event
+          </Link>
         </div>
       </div>
     );
@@ -83,13 +100,30 @@ const EventDashboard = () => {
               <h1 className="text-2xl font-bold text-gray-900">Event Dashboard</h1>
               <p className="text-sm text-gray-500">Manage registrations and check-ins for your events</p>
             </div>
-            <div className="flex items-center gap-2">
-              <a href="/organizer/events/new" className="text-sm text-primary hover:underline">
+            <div className="flex items-center gap-3">
+              {events.length > 1 && (
+                <select
+                  value={eventId}
+                  onChange={async (e) => {
+                    const nextId = e.target.value;
+                    setEventId(nextId);
+                    setError(null);
+                    await loadStats(nextId);
+                    await loadParticipants(nextId);
+                  }}
+                  className="px-2 py-1 border rounded-md text-sm bg-white"
+                >
+                  {events.map((ev) => (
+                    <option key={ev._id} value={ev._id}>{ev.title}</option>
+                  ))}
+                </select>
+              )}
+              <Link to="/organizer/events/new" className="text-sm text-primary hover:underline">
                 Create Event
-              </a>
-              <a href={`/organizer/events/${eventId}/scanner`} className="text-sm text-primary hover:underline">
+              </Link>
+              <Link to={`/organizer/events/${eventId}/scanner`} className="text-sm text-primary hover:underline">
                 Scanner
-              </a>
+              </Link>
             </div>
           </div>
         </nav>
@@ -122,7 +156,7 @@ const EventDashboard = () => {
         <div className="bg-white rounded-lg shadow p-6">
           <h2 className="text-xl font-bold text-gray-900 mb-4">Participant Roster</h2>
           {participants.length === 0 ? (
-            <p className="text-gray-500 text-sm">No participants checked in yet.</p>
+            <p className="text-gray-500 text-sm">No participants registered yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">

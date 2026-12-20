@@ -32,8 +32,20 @@ const CreateEvent = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await eventsApi.create(form);
-      navigate(`/events/${res.data.event._id}`);
+      const eventData = {
+        ...form,
+        startsAt: new Date(form.startsAt).toISOString(),
+        registrationDeadline: new Date(form.registrationDeadline).toISOString(),
+        fee: form.fee === '' ? 0 : form.fee,
+      };
+      if (form.participationType !== 'team' || form.minTeamSize === '') {
+        delete eventData.minTeamSize;
+      }
+      if (form.participationType !== 'team' || form.maxTeamSize === '') {
+        delete eventData.maxTeamSize;
+      }
+      const res = await eventsApi.create(eventData);
+      navigate(`/events/${res.data.data.event._id}`);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create event');
     } finally {
@@ -63,11 +75,11 @@ const CreateEvent = () => {
                 <input name="venue" required className="w-full px-3 py-2 border rounded-md" value={form.venue} onChange={handleChange} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (UTC)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (local time)</label>
                 <input type="datetime-local" name="startsAt" required className="w-full px-3 py-2 border rounded-md" value={form.startsAt} onChange={handleChange} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (UTC)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (local time)</label>
                 <input type="datetime-local" name="registrationDeadline" required className="w-full px-3 py-2 border rounded-md" value={form.registrationDeadline} onChange={handleChange} />
               </div>
               <div>

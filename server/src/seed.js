@@ -35,8 +35,9 @@ const seedDemoData = async () => {
       description: 'A sample workshop event',
       venue: 'Room 301',
       startsAt: new Date(Date.now() + 86400000), // tomorrow
-      registrationDeadline: new Date(Date.now() + 172800000), // 2 days from now
+      registrationDeadline: new Date(Date.now() + 43200000), // 12 hours from now
       capacity: 20,
+      seatsTaken: 2,
       participationType: 'individual',
       fee: 0,
       createdBy: organizer._id,
@@ -48,6 +49,7 @@ const seedDemoData = async () => {
       startsAt: new Date(Date.now() + 604800000), // 7 days from now
       registrationDeadline: new Date(Date.now() + 518400000), // 6 days from now
       capacity: 5,
+      seatsTaken: 1,
       participationType: 'team',
       minTeamSize: 2,
       maxTeamSize: 4,

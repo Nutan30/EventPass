@@ -1,28 +1,33 @@
 import { useState, useEffect } from 'react';
 import { eventsApi } from '../api/events.api';
 
-export const useEvents = () => {
+export const useEvents = (query = '') => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const fetchEvents = async (params) => {
-    setLoading(true);
-    try {
-      const { data } = await eventsApi.getAll(params);
-      setEvents(data.events || []);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load events');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    let active = true;
+    const fetchEvents = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = query.trim() ? { q: query.trim() } : undefined;
+        const { data } = await eventsApi.getAll(params);
+        if (active) setEvents(data.data.events || []);
+      } catch (err) {
+        if (active) setError(err.response?.data?.message || 'Failed to load events');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
     fetchEvents();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [query]);
 
-  return { events, loading, error, refetch: fetchEvents };
+  return { events, loading, error };
 };
 
 export const useEvent = (id) => {
@@ -36,7 +41,7 @@ export const useEvent = (id) => {
       setLoading(true);
       try {
         const { data } = await eventsApi.getById(id);
-        setEvent(data.event);
+        setEvent(data.data.event);
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load event');
       } finally {

@@ -13,6 +13,7 @@ const Scanner = () => {
   const [cameraError, setCameraError] = useState(null);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
   const scannerRef = useRef(null);
 
@@ -28,6 +29,7 @@ const Scanner = () => {
   const submitTicket = async (ticketCode) => {
     if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
+    setIsSubmitting(true);
     setScanning(false);
     setManualMode(false);
 
@@ -45,6 +47,8 @@ const Scanner = () => {
         type: 'error',
         message: err.response?.data?.message || 'Check-in failed',
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -88,6 +92,7 @@ const Scanner = () => {
 
   const startScanner = () => {
     isSubmittingRef.current = false;
+    setIsSubmitting(false);
     setResult(null);
     setError(null);
     setCameraError(null);
@@ -102,6 +107,7 @@ const Scanner = () => {
     setCameraError(null);
     setManualCode('');
     isSubmittingRef.current = false;
+    setIsSubmitting(false);
     setManualMode(false);
     setScanning(true);
   };
@@ -210,7 +216,7 @@ const Scanner = () => {
                   </div>
                   <button
                     type="submit"
-                    disabled={isSubmittingRef.current}
+                    disabled={isSubmitting}
                     className="w-full py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition disabled:opacity-50"
                   >
                     Check In

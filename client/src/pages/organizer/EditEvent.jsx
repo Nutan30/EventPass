@@ -4,6 +4,14 @@ import { eventsApi } from '../../api/events.api';
 import Loader from '../../components/Loader';
 import ErrorMessage from '../../components/ErrorMessage';
 
+const toDateTimeLocalValue = (value) => {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+};
+
 const EditEvent = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -28,13 +36,13 @@ const EditEvent = () => {
     const load = async () => {
       try {
         const { data } = await eventsApi.getById(id);
-        const event = data.event;
+        const event = data.data.event;
         setForm({
           title: event.title,
           description: event.description,
           venue: event.venue,
-          startsAt: event.startsAt ? new Date(event.startsAt).toISOString().slice(0, 16) : '',
-          registrationDeadline: event.registrationDeadline ? new Date(event.registrationDeadline).toISOString().slice(0, 16) : '',
+          startsAt: toDateTimeLocalValue(event.startsAt),
+          registrationDeadline: toDateTimeLocalValue(event.registrationDeadline),
           capacity: String(event.capacity),
           participationType: event.participationType,
           minTeamSize: String(event.minTeamSize || ''),
@@ -61,7 +69,19 @@ const EditEvent = () => {
     setSaving(true);
     setError(null);
     try {
-      await eventsApi.update(id, form);
+      const eventData = {
+        ...form,
+        startsAt: new Date(form.startsAt).toISOString(),
+        registrationDeadline: new Date(form.registrationDeadline).toISOString(),
+        fee: form.fee === '' ? 0 : form.fee,
+      };
+      if (form.participationType !== 'team' || form.minTeamSize === '') {
+        delete eventData.minTeamSize;
+      }
+      if (form.participationType !== 'team' || form.maxTeamSize === '') {
+        delete eventData.maxTeamSize;
+      }
+      await eventsApi.update(id, eventData);
       navigate(`/events/${id}`);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update event');
@@ -92,11 +112,11 @@ const EditEvent = () => {
                 <input name="venue" required className="w-full px-3 py-2 border rounded-md" value={form.venue} onChange={handleChange} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (UTC)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (local time)</label>
                 <input type="datetime-local" name="startsAt" required className="w-full px-3 py-2 border rounded-md" value={form.startsAt} onChange={handleChange} />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (UTC)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (local time)</label>
                 <input type="datetime-local" name="registrationDeadline" required className="w-full px-3 py-2 border rounded-md" value={form.registrationDeadline} onChange={handleChange} />
               </div>
               <div>

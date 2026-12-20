@@ -1,12 +1,11 @@
 const Registration = require('../models/Registration');
 const ApiError = require('../utils/ApiError');
-const asyncHandler = require('../utils/asyncHandler');
 
-const checkIn = asyncHandler(async (organizerId, ticketCode) => {
+const checkIn = async (organizerId, ticketCode) => {
   // Find registration by ticketCode and populate event to verify ownership
   const registration = await Registration.findOne({
     ticketCode,
-  }).populate('event');
+  }).populate('event').populate('user', 'name email');
 
   if (!registration) {
     throw new ApiError(404, 'Invalid ticket code', 'INVALID_TICKET');
@@ -49,7 +48,8 @@ const checkIn = asyncHandler(async (organizerId, ticketCode) => {
     throw new ApiError(409, 'Ticket cannot be checked in', 'INVALID_TICKET_STATE');
   }
 
+  await result.populate('user', 'name email');
   return result;
-});
+};
 
 module.exports = { checkIn };

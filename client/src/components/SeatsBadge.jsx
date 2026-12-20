@@ -1,5 +1,3 @@
-import { formatMoney } from '../utils/formatMoney';
-
 const SeatsBadge = ({ seatsLeft, capacity, status, className = '' }) => {
   const isFull = status === 'full' || seatsLeft <= 0;
   const badgeClass = isFull

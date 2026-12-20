@@ -9,7 +9,7 @@ const EventCard = ({ event, onRegister }) => {
   const isClosed = new Date(event.registrationDeadline) < new Date();
 
   return (
-    <div className="bg-white rounded-xl border shadow-sm hover:shadow-md transition p-5">
+    <div className="bg-white rounded-xl border shadow-sm hover:shadow-md transition p-4">
       <div className="flex justify-between items-start mb-3">
         <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
           {event.participationType}
@@ -21,15 +21,18 @@ const EventCard = ({ event, onRegister }) => {
       </Link>
       <p className="text-sm text-gray-600 mb-3 line-clamp-2">{event.description}</p>
       <div className="flex flex-col gap-1.5 text-sm text-gray-700 mb-4">
-        <span className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-gray-500">📍</span> {event.venue}
-        </span>
-        <span className="flex items-center gap-2">
+        </div>
+        <div className="flex items-center gap-2">
           <span className="text-gray-500">📅</span> {formatDateTime(event.startsAt)}
-        </span>
-        <span className="flex items-center gap-2">
+        </div>
+        <div className="flex items-center gap-2">
           <span className="text-gray-500">🎫</span> {formatMoney(event.fee || 0)}
-        </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-gray-500">👥</span> {event.participationType === 'team' ? `${event.minTeamSize}-${event.maxTeamSize} per team` : 'Individual'}
+        </div>
       </div>
 
       {isClosed ? (

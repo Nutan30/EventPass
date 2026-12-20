@@ -3,12 +3,12 @@ const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
-const { env } = require('../config/env');
+const env = require('./config/env');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
 const eventRoutes = require('./routes/event.routes');
-const registrationRoutes = require('./routes/registration.routes');
+const { eventRegistrationRouter, myRegistrationRouter } = require('./routes/registration.routes');
 const checkinRoutes = require('./routes/checkin.routes');
 const teamRoutes = require('./routes/team.routes');
 
@@ -31,8 +31,8 @@ app.use('/api/auth', authRoutes);
 
 app.use('/api/events', eventRoutes);
 
-app.use('/api/events', registrationRoutes);
-app.use('/api/registrations', registrationRoutes);
+app.use('/api/events', eventRegistrationRouter);
+app.use('/api/registrations', myRegistrationRouter);
 app.use('/api', teamRoutes);
 
 app.use('/api/checkin', checkinRoutes);

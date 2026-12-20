@@ -60,7 +60,7 @@ beforeEach(async () => {
       description: 'A test event',
       venue: 'Test Hall',
       startsAt: new Date(Date.now() + 86400000).toISOString(),
-      registrationDeadline: new Date(Date.now() + 172800000).toISOString(),
+      registrationDeadline: new Date(Date.now() + 43200000).toISOString(),
       capacity: 10,
       participationType: 'individual',
       fee: 0,
@@ -93,7 +93,7 @@ describe('Event API', () => {
         description: 'x',
         venue: 'x',
         startsAt: new Date(Date.now() + 86400000).toISOString(),
-        registrationDeadline: new Date(Date.now() + 172800000).toISOString(),
+        registrationDeadline: new Date(Date.now() + 43200000).toISOString(),
         capacity: 5,
         participationType: 'individual',
       });
@@ -154,9 +154,10 @@ describe('Event API', () => {
         description: 'x',
         venue: 'x',
         startsAt: new Date(Date.now() + 86400000).toISOString(),
-        registrationDeadline: new Date(Date.now() + 172800000).toISOString(),
+        registrationDeadline: new Date(Date.now() + 43200000).toISOString(),
         capacity: 5,
         participationType: 'individual',
+        fee: 0,
       });
     const otherEventId = res2.body.data.event._id;
     const res = await request(server)

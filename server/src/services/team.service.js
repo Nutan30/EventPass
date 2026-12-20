@@ -163,13 +163,27 @@ const leaveTeam = async (userId, teamId) => {
 };
 
 const rollbackSubmission = async (teamId, eventId, createdRegistrations, originalError) => {
-  let deleteError = null;
   try {
     if (createdRegistrations.length) {
       try {
-        await Registration.deleteMany({ _id: { $in: createdRegistrations } });
-      } catch (e) {
-        deleteError = e;
+        const deletion = await Registration.deleteMany({ _id: { $in: createdRegistrations } });
+        if (deletion.deletedCount !== createdRegistrations.length) {
+          throw new Error(
+            `Expected to delete ${createdRegistrations.length} team registrations; deleted ${deletion.deletedCount}`
+          );
+        }
+      } catch (deleteError) {
+        console.error(
+          '[CRITICAL] Failed to delete team registrations during rollback; event seat was not released',
+          deleteError
+        );
+        const rollbackError = new ApiError(
+          500,
+          'Team submission rollback failed; registrations may remain and the event seat was not released',
+          'TEAM_ROLLBACK_FAILED'
+        );
+        rollbackError.cause = deleteError;
+        throw rollbackError;
       }
     }
     const releasedEvent = await Event.findOneAndUpdate(
@@ -264,4 +278,13 @@ const submitTeam = async (userId, teamId) => {
   }
 };
 
-module.exports = { createTeam, joinTeam, leaveTeam, submitTeam };
+const getMyTeam = async (userId, eventId) => {
+  const team = await Team.findOne({
+    event: eventId,
+    'members.user': userId,
+    status: { $in: ['draft', 'registered'] },
+  });
+  return team || null;
+};
+
+module.exports = { createTeam, joinTeam, leaveTeam, submitTeam, getMyTeam };

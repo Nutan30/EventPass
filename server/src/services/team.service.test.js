@@ -9,6 +9,7 @@ const Event = require('../models/Event');
 const Registration = require('../models/Registration');
 const generateTicketCode = require('../utils/generateTicketCode');
 const teamService = require('./team.service');
+let ticketCodeSequence = 0;
 
 const makeEvent = (overrides = {}) => ({
   _id: 'event-1',
@@ -29,8 +30,9 @@ const makeTeam = (overrides = {}) => ({
 });
 
 beforeEach(() => {
-  jest.clearAllMocks();
-  generateTicketCode.mockImplementation(() => `ticket-code-${generateTicketCode.mock.calls.length}`);
+  jest.resetAllMocks();
+  ticketCodeSequence = 0;
+  generateTicketCode.mockImplementation(() => `ticket-code-${ticketCodeSequence++}`);
 });
 
 describe('createTeam', () => {
@@ -49,8 +51,8 @@ describe('createTeam', () => {
     Event.findById.mockResolvedValue(makeEvent());
     const randomBytes = jest.spyOn(crypto, 'randomBytes');
     // generateInviteCode returns crypto.randomBytes(8).toString('hex')
-    randomBytes.mockReturnValueOnce(Buffer.from('4a1b2c3d'));
-    randomBytes.mockReturnValueOnce(Buffer.from('5e6f7a8b'));
+    randomBytes.mockReturnValueOnce(Buffer.from('4a1b2c3d', 'hex'));
+    randomBytes.mockReturnValueOnce(Buffer.from('5e6f7a8b', 'hex'));
     Team.create
       .mockRejectedValueOnce({ code: 11000, keyPattern: { inviteCode: 1 } })
       .mockResolvedValueOnce(makeTeam());
@@ -189,6 +191,29 @@ describe('submitTeam', () => {
     expect(Event.findOneAndUpdate).toHaveBeenCalledTimes(2);
   });
 
+  test('does not release the event seat when registration rollback is incomplete', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    Team.findById.mockResolvedValue(makeTeam());
+    Event.findById.mockResolvedValue(makeEvent());
+    Event.findOneAndUpdate.mockResolvedValueOnce({ _id: 'event-1' });
+    Registration.create
+      .mockResolvedValueOnce({ _id: 'registration-1' })
+      .mockRejectedValueOnce(new Error('insert failed'));
+    Registration.deleteMany.mockResolvedValue({ deletedCount: 0 });
+
+    await expect(teamService.submitTeam('user-1', 'team-1')).rejects.toMatchObject({
+      statusCode: 500,
+      code: 'TEAM_ROLLBACK_FAILED',
+    });
+
+    expect(Event.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      '[CRITICAL] Failed to delete team registrations during rollback; event seat was not released',
+      expect.any(Error)
+    );
+    consoleError.mockRestore();
+  });
+
   test('returns 409 with no tickets created when seat claim matches no event', async () => {
     Team.findById.mockResolvedValue(makeTeam());
     Event.findById.mockResolvedValue(makeEvent());
@@ -208,17 +233,16 @@ describe('submitTeam', () => {
     Event.findById.mockResolvedValue(makeEvent());
     Event.findOneAndUpdate
       .mockResolvedValueOnce({ _id: 'event-1' })
-      .mockResolvedValueOnce(null); // seat claim succeeds but team status update fails
+      .mockResolvedValueOnce({ _id: 'event-1' }); // seat claim and rollback release succeed
     Registration.create
       .mockResolvedValueOnce({ _id: 'registration-1' })
       .mockResolvedValueOnce({ _id: 'registration-2' });
-    Team.findOneAndUpdate
-      .mockResolvedValueOnce(makeTeam({ status: 'draft' })) // first update (seat claim) succeeds
-      .mockResolvedValueOnce(null); // second update (team status) fails
+    Registration.deleteMany.mockResolvedValue({ deletedCount: 2 });
+    Team.findOneAndUpdate.mockResolvedValueOnce(null);
 
     await expect(teamService.submitTeam('user-1', 'team-1')).rejects.toThrow();
 
-    // Seat should have been decremented (from the first findOneAndUpdate succeeding)
+    // The seat claim and compensating release should both complete.
     expect(Event.findOneAndUpdate).toHaveBeenCalledTimes(2);
     // Registration.deleteMany should have been called to roll back the created tickets
     expect(Registration.deleteMany).toHaveBeenCalledWith({ _id: { $in: ['registration-1', 'registration-2'] } });

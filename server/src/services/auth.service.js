@@ -2,7 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
-const { env } = require('../config/env');
+const env = require('../config/env');
 
 const signToken = (user) =>
   jwt.sign({ id: user._id, email: user.email, role: user.role }, env.JWT_SECRET, {

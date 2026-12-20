@@ -20,8 +20,8 @@ const Login = () => {
     setError(null);
     try {
       const { data } = await authApi.login({ email, password });
-      login(data.token, data.user);
-      navigate('/');
+      login(data.data.token, data.data.user);
+      navigate(data.data.user.role === 'organizer' ? '/organizer/dashboard' : '/');
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed. Please try again.');
     } finally {
@@ -33,9 +33,9 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md mx-auto w-full px-4 sm:px-6 lg:px-8">
-        <div className="bg-white p-8 rounded-lg shadow">
-          <h2 className="text-2xl font-bold text-center mb-6">Welcome back</h2>
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-xl border p-6 shadow">
+          <h2 className="text-xl font-bold text-center mb-6">Welcome back</h2>
           {error && <ErrorMessage message={error} />}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -80,6 +80,7 @@ const Login = () => {
       </div>
     </div>
   );
+
 };
 
 export default Login;
