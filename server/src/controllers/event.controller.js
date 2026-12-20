@@ -26,4 +26,14 @@ const deleteEvent = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { message: 'Event deleted' } });
 });
 
-module.exports = { createEvent, getEvents, getEventById, updateEvent, deleteEvent };
+const getStats = asyncHandler(async (req, res) => {
+  const stats = await eventService.getStats(req.params.id, req.user.id);
+  res.json({ success: true, data: { stats } });
+});
+
+const getParticipants = asyncHandler(async (req, res) => {
+  const participants = await eventService.getParticipants(req.params.id, req.user.id);
+  res.json({ success: true, data: { participants } });
+});
+
+module.exports = { createEvent, getEvents, getEventById, updateEvent, deleteEvent, getStats, getParticipants };

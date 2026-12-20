@@ -3,37 +3,50 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 
 const checkIn = asyncHandler(async (organizerId, ticketCode) => {
+  // Find registration by ticketCode and populate event to verify ownership
+  const registration = await Registration.findOne({
+    ticketCode,
+  }).populate('event');
+
+  if (!registration) {
+    throw new ApiError(404, 'Invalid ticket code', 'INVALID_TICKET');
+  }
+
+  // Verify the organizer owns this ticket's event
+  if (registration.event.createdBy.toString() !== organizerId) {
+    throw new ApiError(403, 'Not your event', 'NOT_YOUR_EVENT');
+  }
+
+  // Atomically update only where status is 'registered'
   const result = await Registration.findOneAndUpdate(
-    { ticketCode, status: 'registered' },
+    { _id: registration._id, status: 'registered' },
     {
       status: 'checked_in',
       checkedInAt: new Date(),
       checkedInBy: organizerId,
     },
-    { new: true, strict: { fields: ['ticketCode', 'status'] } }
+    { new: true }
   );
 
   if (!result) {
-    // Determine the reason for not finding a registrable ticket
-    const existing = await Registration.findOne({ ticketCode });
-
-    if (!existing) {
+    // Registration exists but status is no longer 'registered' — determine why
+    const current = await Registration.findOne({ ticketCode });
+    if (!current) {
       throw new ApiError(404, 'Invalid ticket code', 'INVALID_TICKET');
     }
-
-    if (existing.status === 'checked_in') {
+    if (current.status === 'checked_in') {
       throw new ApiError(409, 'Ticket already used', 'ALREADY_USED');
     }
-
-    if (existing.status === 'cancelled') {
+    if (current.status === 'cancelled') {
       throw new ApiError(409, 'Ticket is cancelled', 'CANCELLED');
     }
-
-    if (existing.status === 'expired') {
+    if (current.status === 'expired') {
       throw new ApiError(409, 'Ticket has expired', 'EXPIRED');
     }
-
-    throw new ApiError(400, 'Ticket is in an invalid state', 'INVALID_TICKET');
+    if (current.status === 'pending_payment') {
+      throw new ApiError(409, 'Ticket is pending payment', 'PENDING_PAYMENT');
+    }
+    throw new ApiError(409, 'Ticket cannot be checked in', 'INVALID_TICKET_STATE');
   }
 
   return result;

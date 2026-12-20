@@ -13,9 +13,8 @@ const STATUS_CONFIG = {
 const TicketCard = ({ ticket, onCancel }) => {
   const event = ticket.event || {};
   const statusConfig = STATUS_CONFIG[ticket.status] || STATUS_CONFIG.registered;
-  const isActive = ticket.status === 'registered';
-  const isCancelled = ticket.status === 'cancelled';
-  const isClosed = isActive && event.registrationDeadline
+  const isRegistered = ticket.status === 'registered';
+  const isClosed = isRegistered && event.registrationDeadline
     ? new Date(event.registrationDeadline) <= new Date()
     : false;
 
@@ -54,11 +53,7 @@ const TicketCard = ({ ticket, onCancel }) => {
         </div>
       </div>
 
-      {isCancelled ? (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
-          <p className="text-red-700 text-sm font-medium">This ticket has been cancelled.</p>
-        </div>
-      ) : (
+      {isRegistered ? (
         <button
           onClick={onCancel}
           disabled={isClosed}
@@ -70,7 +65,7 @@ const TicketCard = ({ ticket, onCancel }) => {
         >
           {isClosed ? 'Cancellation Closed' : 'Cancel Registration'}
         </button>
-      )}
+      ) : null}
     </div>
   );
 };

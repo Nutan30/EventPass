@@ -26,12 +26,14 @@ const MyTickets = () => {
     load();
   }, []);
 
-  const handleCancel = async (eventId) => {
+  const handleCancel = async (ticketId) => {
     try {
-      await registrationsApi.cancelRegistration(eventId);
+      await registrationsApi.cancelRegistration(
+        tickets.find((ticket) => ticket._id === ticketId)?.event?._id
+      );
       setTickets((prev) =>
         prev.map((t) =>
-          t.event && t.event._id === eventId
+          t._id === ticketId
             ? { ...t, status: 'cancelled' }
             : t
         )
@@ -63,7 +65,7 @@ const MyTickets = () => {
               <TicketCard
                 key={ticket._id}
                 ticket={ticket}
-                onCancel={() => handleCancel(ticket.event._id)}
+                onCancel={() => handleCancel(ticket._id)}
               />
             ))}
           </div>

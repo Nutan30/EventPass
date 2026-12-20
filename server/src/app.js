@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth.routes');
 const eventRoutes = require('./routes/event.routes');
 const registrationRoutes = require('./routes/registration.routes');
 const checkinRoutes = require('./routes/checkin.routes');
+const teamRoutes = require('./routes/team.routes');
 
 const app = express();
 
