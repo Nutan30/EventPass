@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { eventsApi } from '../../api/events.api';
 import Loader from '../../components/Loader';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -28,21 +28,19 @@ const EditEvent = () => {
     const load = async () => {
       try {
         const { data } = await eventsApi.getById(id);
-        const e = data.event;
+        const event = data.event;
         setForm({
-          title: e.title,
-          description: e.description,
-          venue: e.venue,
-          startsAt: e.startsAt ? new Date(e.startsAt).toISOString().slice(0, 16) : '',
-          registrationDeadline: e.registrationDeadline
-            ? new Date(e.registrationDeadline).toISOString().slice(0, 16)
-            : '',
-          capacity: String(e.capacity),
-          participationType: e.participationType,
-          minTeamSize: String(e.minTeamSize || ''),
-          maxTeamSize: String(e.maxTeamSize || ''),
-          fee: String(e.fee || 0),
-          feeType: e.feeType || 'per_person',
+          title: event.title,
+          description: event.description,
+          venue: event.venue,
+          startsAt: event.startsAt ? new Date(event.startsAt).toISOString().slice(0, 16) : '',
+          registrationDeadline: event.registrationDeadline ? new Date(event.registrationDeadline).toISOString().slice(0, 16) : '',
+          capacity: String(event.capacity),
+          participationType: event.participationType,
+          minTeamSize: String(event.minTeamSize || ''),
+          maxTeamSize: String(event.maxTeamSize || ''),
+          fee: String(event.fee || 0),
+          feeType: event.feeType || 'per_person',
         });
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load event');
@@ -73,7 +71,6 @@ const EditEvent = () => {
   };
 
   if (loading) return <Loader message="Loading event..." />;
-  if (error) return <ErrorMessage message={error} />;
 
   return (
     <div className="pt-20 pb-8">
@@ -81,44 +78,60 @@ const EditEvent = () => {
         <Link to="/organizer/dashboard" className="text-sm text-primary hover:underline mb-6 inline-block">
           ← Back to dashboard
         </Link>
-
         <div className="bg-white rounded-xl border shadow p-6">
           <h2 className="text-xl font-bold text-gray-900 mb-6">Edit Event</h2>
           {error && <ErrorMessage message={error} />}
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Event title</label>
+                <input name="title" required className="w-full px-3 py-2 border rounded-md" value={form.title} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Venue</label>
+                <input name="venue" required className="w-full px-3 py-2 border rounded-md" value={form.venue} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (UTC)</label>
+                <input type="datetime-local" name="startsAt" required className="w-full px-3 py-2 border rounded-md" value={form.startsAt} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (UTC)</label>
+                <input type="datetime-local" name="registrationDeadline" required className="w-full px-3 py-2 border rounded-md" value={form.registrationDeadline} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Capacity</label>
+                <input type="number" name="capacity" required min="1" className="w-full px-3 py-2 border rounded-md" value={form.capacity} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Participation type</label>
+                <select name="participationType" className="w-full px-3 py-2 border rounded-md" value={form.participationType} onChange={handleChange}>
+                  <option value="individual">Individual</option>
+                  <option value="team">Team</option>
+                </select>
+              </div>
+              {form.participationType === 'team' && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Min team size</label>
+                    <input type="number" name="minTeamSize" min="1" className="w-full px-3 py-2 border rounded-md" value={form.minTeamSize} onChange={handleChange} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Max team size</label>
+                    <input type="number" name="maxTeamSize" min="1" className="w-full px-3 py-2 border rounded-md" value={form.maxTeamSize} onChange={handleChange} />
+                  </div>
+                </>
+              )}
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
-                name="description"
-                rows="4"
-                required
-                className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                value={form.description}
-                onChange={handleChange}
-              />
+              <textarea name="description" rows="4" required className="w-full px-3 py-2 border rounded-md" value={form.description} onChange={handleChange} />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Fee (paise, 0 = free)</label>
-              <input
-                type="number"
-                name="fee"
-                min="0"
-                className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                value={form.fee}
-                onChange={handleChange}
-              />
+              <input type="number" name="fee" min="0" className="w-full px-3 py-2 border rounded-md" value={form.fee} onChange={handleChange} />
             </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition disabled:opacity-50"
-              disabled={saving}
-            >
+            <button type="submit" className="w-full py-3 bg-primary text-white rounded-lg font-medium" disabled={saving}>
               Save Changes
             </button>
           </form>
@@ -129,68 +142,3 @@ const EditEvent = () => {
 };
 
 export default EditEvent;
-                <input
-                  name="title"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.title}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Venue</label>
-                <input
-                  name="venue"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.venue}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (UTC)</label>
-                <input
-                  type="datetime-local"
-                  name="startsAt"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.startsAt}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (UTC)</label>
-                <input
-                  type="datetime-local"
-                  name="registrationDeadline"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.registrationDeadline}
-                  onChange={handleChange}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Capacity</label>
-                <input
-                  type="number"
-                  name="capacity"
-                  required
-                  min="1"
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.capacity}
-                  onChange={handleChange}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Participation type</label>
-                <select
-                  name="participationType"
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.participationType}
-                  onChange={handleChange}
-                >
-                  <option value="individual">Individual</option>
-                  <option value="team">Team</option>
-                </select>
-              </div>
-            </div>

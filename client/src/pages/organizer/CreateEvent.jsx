@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { eventsApi } from '../../api/events.api';
 import Loader from '../../components/Loader';
 import ErrorMessage from '../../components/ErrorMessage';
 
 const CreateEvent = () => {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -20,7 +21,6 @@ const CreateEvent = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const navigate = useNavigate();
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -49,78 +49,47 @@ const CreateEvent = () => {
         <Link to="/organizer/dashboard" className="text-sm text-primary hover:underline mb-6 inline-block">
           ← Back to dashboard
         </Link>
-
         <div className="bg-white rounded-xl border shadow p-6">
           <h2 className="text-xl font-bold text-gray-900 mb-6">Create Event</h2>
           {error && <ErrorMessage message={error} />}
-
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Event title</label>
-                <input
-                  name="title"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.title}
-                  onChange={handleChange}
-                />
+                <input name="title" required className="w-full px-3 py-2 border rounded-md" value={form.title} onChange={handleChange} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Venue</label>
-                <input
-                  name="venue"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.venue}
-                  onChange={handleChange}
-                />
+                <input name="venue" required className="w-full px-3 py-2 border rounded-md" value={form.venue} onChange={handleChange} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Starts at (UTC)</label>
-                <input
-                  type="datetime-local"
-                  name="startsAt"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.startsAt}
-                  onChange={handleChange}
-                />
+                <input type="datetime-local" name="startsAt" required className="w-full px-3 py-2 border rounded-md" value={form.startsAt} onChange={handleChange} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Registration deadline (UTC)</label>
-                <input
-                  type="datetime-local"
-                  name="registrationDeadline"
-                  required
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.registrationDeadline}
-                  onChange={handleChange}
-                />
+                <input type="datetime-local" name="registrationDeadline" required className="w-full px-3 py-2 border rounded-md" value={form.registrationDeadline} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Capacity</label>
+                <input type="number" name="capacity" required min="1" className="w-full px-3 py-2 border rounded-md" value={form.capacity} onChange={handleChange} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Participation type</label>
+                <select name="participationType" className="w-full px-3 py-2 border rounded-md" value={form.participationType} onChange={handleChange}>
+                  <option value="individual">Individual</option>
+                  <option value="team">Team</option>
+                </select>
               </div>
               {form.participationType === 'team' && (
                 <>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Min team size</label>
-                    <input
-                      type="number"
-                      name="minTeamSize"
-                      min="1"
-                      className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                      value={form.minTeamSize}
-                      onChange={handleChange}
-                    />
+                    <input type="number" name="minTeamSize" min="1" className="w-full px-3 py-2 border rounded-md" value={form.minTeamSize} onChange={handleChange} />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Max team size</label>
-                    <input
-                      type="number"
-                      name="maxTeamSize"
-                      min="1"
-                      className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                      value={form.maxTeamSize}
-                      onChange={handleChange}
-                    />
+                    <input type="number" name="maxTeamSize" min="1" className="w-full px-3 py-2 border rounded-md" value={form.maxTeamSize} onChange={handleChange} />
                   </div>
                 </>
               )}
@@ -128,33 +97,13 @@ const CreateEvent = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <textarea
-                name="description"
-                rows="4"
-                required
-                className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                value={form.description}
-                onChange={handleChange}
-              />
+              <textarea name="description" rows="4" required className="w-full px-3 py-2 border rounded-md" value={form.description} onChange={handleChange} />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Fee (paise, 0 = free)</label>
-              <input
-                type="number"
-                name="fee"
-                min="0"
-                className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                value={form.fee}
-                onChange={handleChange}
-              />
+              <input type="number" name="fee" min="0" className="w-full px-3 py-2 border rounded-md" value={form.fee} onChange={handleChange} />
             </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition disabled:opacity-50"
-              disabled={loading}
-            >
+            <button type="submit" className="w-full py-3 bg-primary text-white rounded-lg font-medium" disabled={loading}>
               Publish Event
             </button>
           </form>
@@ -165,27 +114,3 @@ const CreateEvent = () => {
 };
 
 export default CreateEvent;
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Capacity</label>
-                <input
-                  type="number"
-                  name="capacity"
-                  required
-                  min="1"
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.capacity}
-                  onChange={handleChange}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Participation type</label>
-                <select
-                  name="participationType"
-                  className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-primary outline-none"
-                  value={form.participationType}
-                  onChange={handleChange}
-                >
-                  <option value="individual">Individual</option>
-                  <option value="team">Team</option>
-                </select>
-              </div>

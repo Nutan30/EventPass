@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { eventsApi } from '../../api/events.api';
 import Loader from '../../components/Loader';
@@ -38,11 +38,39 @@ const EventDashboard = () => {
         if (!user || user.role !== 'organizer') return;
         const { data } = await eventsApi.getAll();
         if (data.events && data.events.length > 0) {
-          setEventId(data.events[0]._id);
-          await loadStats(data.events[0]._id);
-          await loadParticipants(data.events[0]._id);
+          const id = data.events[0]._id;
+          setEventId(id);
+          await loadStats(id);
+          await loadParticipants(id);
         } else {
-  const checkedInPercent = stats
+          setEventId(null);
+        }
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to load events');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [user]);
+
+  if (loading) return <Loader message="Loading dashboard..." />;
+  if (error) return <ErrorMessage message={error} />;
+
+  if (!eventId) {
+    return (
+      <div className="pt-20 pb-8">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-6">Organizer Dashboard</h1>
+          <p className="text-gray-600 mb-6">
+            No events found. Create or organize an event to get started.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const checkedInPercent = stats && stats.capacity > 0
     ? Math.round((stats.checkedIn / stats.capacity) * 100)
     : 0;
 
@@ -53,21 +81,13 @@ const EventDashboard = () => {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900">Event Dashboard</h1>
-              <p className="text-sm text-gray-500">
-                Manage registrations and check-ins for your events
-              </p>
+              <p className="text-sm text-gray-500">Manage registrations and check-ins for your events</p>
             </div>
             <div className="flex items-center gap-2">
-              <a
-                href="/organizer/events/new"
-                className="text-sm text-primary hover:underline"
-              >
+              <a href="/organizer/events/new" className="text-sm text-primary hover:underline">
                 Create Event
               </a>
-              <a
-                href={`/organizer/events/${eventId}/scanner`}
-                className="text-sm text-primary hover:underline"
-              >
+              <a href={`/organizer/events/${eventId}/scanner`} className="text-sm text-primary hover:underline">
                 Scanner
               </a>
             </div>
@@ -108,48 +128,34 @@ const EventDashboard = () => {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead>
                   <tr>
-                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">
-                      Name
-                    </th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">
-                      Ticket Code
-                    </th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">
-                      Status
-                    </th>
-                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">
-                      Checked In
-                    </th>
+                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">Name</th>
+                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">Ticket Code</th>
+                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">Status</th>
+                    <th className="text-left text-xs font-medium text-gray-500 px-6 py-3 uppercase">Checked In</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {participants.map((p, idx) => (
-                    <tr key={idx} className="hover:bg-gray-50">
-                      <td className="text-gray-900 px-6 py-4">
-                        {p.name}
-                      </td>
+                  {participants.map((participant) => (
+                    <tr key={participant.id} className="hover:bg-gray-50">
+                      <td className="text-gray-900 px-6 py-4">{participant.name}</td>
                       <td className="text-gray-500 px-6 py-4">
-                        <code className="text-xs font-mono break-all">
-                          {p.ticketCode}
-                        </code>
+                        <code className="text-xs font-mono break-all">{participant.ticketCode}</code>
                       </td>
                       <td className="text-gray-500 px-6 py-4">
                         <span
                           className={`px-2 py-1 rounded text-xs font-medium ${
-                            p.status === 'checked_in'
+                            participant.status === 'checked_in'
                               ? 'bg-green-100 text-green-700'
-                              : p.status === 'cancelled'
+                              : participant.status === 'cancelled'
                               ? 'bg-red-100 text-red-700'
                               : 'bg-gray-100 text-gray-700'
                           }`}
                         >
-                          {p.status}
+                          {participant.status}
                         </span>
                       </td>
                       <td className="text-gray-400 px-6 py-4">
-                        {p.checkedInAt
-                          ? new Date(p.checkedInAt).toLocaleString()
-                          : '—'}
+                        {participant.checkedInAt ? new Date(participant.checkedInAt).toLocaleString() : '—'}
                       </td>
                     </tr>
                   ))}
@@ -164,28 +170,3 @@ const EventDashboard = () => {
 };
 
 export default EventDashboard;
-          setEventId(null);
-        }
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load events');
-      }
-      setLoading(false);
-    };
-    load();
-  }, [user]);
-
-  if (loading) return <Loader message="Loading dashboard..." />;
-  if (error) return <ErrorMessage message={error} />;
-
-  if (!eventId) {
-    return (
-      <div className="pt-20 pb-8">
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-6">Organizer Dashboard</h1>
-          <p className="text-gray-600 mb-6">
-            No events found. Create or organize an event to get started.
-          </p>
-        </div>
-      </div>
-    );
-  }

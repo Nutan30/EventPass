@@ -95,6 +95,9 @@ npm --prefix server test -- --runInBand
 
 # Frontend production build
 npm --prefix client run build
+
+# Seed demo data
+npm run seed
 ```
 
 ## API Overview
@@ -104,6 +107,7 @@ All endpoints are mounted under `/api`.
 
 | Method & Path | Access | Purpose |
 | :--- | :--- | :--- |
+| `GET /health` | Public | Health check |
 | `POST /auth/register` | Public | Create account (`student` or `organizer`) |
 | `POST /auth/login` | Public | Log in and receive JWT |
 | `GET /auth/me` | Auth | Get current user |
@@ -122,6 +126,8 @@ All endpoints are mounted under `/api`.
 | `DELETE /teams/:id/members/me` | Student | Leave draft team |
 | `POST /teams/:id/submit` | Leader | Atomically claim 1 seat & issue member tickets |
 | `POST /checkin` | Organizer | Check in by ticket code (single-use) |
+
+`GET /api/events/me` is also mounted, but it is not a public API Overview route; it requires authentication and returns the current user's registrations.
 
 ## Known Limitations
 - **JWT storage:** Stored in `localStorage` with a short `1d` expiry (XSS trade-off vs. `httpOnly` cookie + CSRF setup).
